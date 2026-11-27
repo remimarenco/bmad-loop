@@ -220,6 +220,9 @@ breaking changes may land in a minor release.
 
 ### Fixed
 
+- Allow `-c model_reasoning_effort=...` in Codex adapter launch arguments while
+  still requiring Codex to confirm trust for both relay hooks.
+
 - Read BMAD v7's `quick_lenses`/`thorough_lenses` review sets in `validate` and the
   run preflight, so a v7 project is no longer required to install the deleted
   `bmad-review-adversarial-general` and `bmad-review-edge-case-hunter`. A `workflow.review`

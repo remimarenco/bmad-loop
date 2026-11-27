@@ -53,6 +53,12 @@ _HOOK_DISCOVERY_SAFE_PAIRS: dict[str, frozenset[str]] = {
 # or hook discovery.
 _CONFIG_FLAG = "-c"
 _SAFE_CONFIG_KEY_RE = re.compile(r"(?:default_permissions|permissions\.[A-Za-z0-9_.-]+)\s*=")
+# A scalar reasoning-effort string leaves hook discovery unchanged too.
+# Exclude bare TOML booleans, which Codex rejects as the wrong config type.
+_REASONING_EFFORT_RE = re.compile(
+    r"""model_reasoning_effort[ \t]*=[ \t]*(?!(?:true|false)[ \t]*\Z)(["']?)[a-z]+\1[ \t]*"""
+)
+
 _VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 # The ``unverifiable`` reason when the ``hooks/list`` query itself failed (spawn
 # error, timeout, protocol breakage) rather than Codex returning a verdict.
@@ -96,7 +102,9 @@ def hook_discovery_args_safe(args: tuple[str, ...] | None) -> bool:
         if arg in _HOOK_DISCOVERY_SAFE_PAIRS:
             if value not in _HOOK_DISCOVERY_SAFE_PAIRS[arg]:
                 return False
-        elif arg != _CONFIG_FLAG or not _SAFE_CONFIG_KEY_RE.match(value):
+        elif arg != _CONFIG_FLAG or not (
+            _SAFE_CONFIG_KEY_RE.match(value) or _REASONING_EFFORT_RE.fullmatch(value)
+        ):
             return False
         i += 2
     return True

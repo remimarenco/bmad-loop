@@ -323,7 +323,9 @@ def test_validate_trust_query_uses_selected_project(project, tmp_path, monkeypat
     install_into(project.project, clis=("codex",))
     capsys.readouterr()
     (project.project / ".bmad-loop/policy.toml").write_text(
-        '[adapter]\nname = "codex"\n', encoding="utf-8"
+        '[adapter]\nname = "codex"\n[adapter.review]\n'
+        f'extra_args = {json.dumps(["-c", "model_reasoning_effort=high"])}\n',
+        encoding="utf-8",
     )
     monkeypatch.chdir(tmp_path)
     queried = []
@@ -977,6 +979,9 @@ def test_hook_discovery_args_safe_shipped_sandboxed_mapping_is_safe():
         ("--sandbox", "workspace-write", "--ask-for-approval", "never", "--no-daemon"),
         ("-c", 'default_permissions="bmad_loop"'),
         ("-c", 'permissions.bmad_loop.extends=":workspace"'),
+        ("--dangerously-bypass-approvals-and-sandbox", "-c", 'model_reasoning_effort="high"'),
+        ("-c", "model_reasoning_effort=medium"),
+        ("-c", "model_reasoning_effort = 'xhigh'"),
     ],
 )
 def test_hook_discovery_args_safe_accepts_safe_pairs(args):
@@ -994,9 +999,14 @@ def test_hook_discovery_args_safe_accepts_safe_pairs(args):
         # a known flag with an unlisted value
         ("--sandbox", "danger-full-access"),
         ("--ask-for-approval", "on-request"),
-        # a config override outside the permission-profile keys
+        # a config override outside the allowed keys
         ("-c", "hooks.x=1"),
         ("-c", "default_permissions_extra=1"),
+        ("-c", 'model_reasoning_effort.hooks="high"'),
+        ("-c", 'model_reasoning_effort="high"\nfeatures.hooks=false'),
+        ("-c", 'model_reasoning_effort=["high"]'),
+        ("-c", "model_reasoning_effort=true"),
+        ("-c", "model_reasoning_effort = false"),
         # an unknown flag consuming a safe token as its value
         ("--profile", "never"),
     ],
